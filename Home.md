@@ -1,69 +1,101 @@
 # projectflow
 
-A small, opinionated way to run a software project on GitHub — packaged as an
-**Agent Skill** so a coding agent can drive it with you in the loop.
+A way to run a software project with a coding agent, with you in the loop. Packaged
+as an Agent Skill, so the agent follows it without being reminded.
 
-## The gist
+This page is about **what using it feels like**. The method itself lives in the repo:
+[`SKILL.md`](https://github.com/CaganIslam/projectflow/blob/main/SKILL.md) for the
+loop, [`docs/DISCOVERY-PIPELINE.md`](https://github.com/CaganIslam/projectflow/blob/main/docs/DISCOVERY-PIPELINE.md)
+for the pipeline.
 
-You don't start from code. For a brand-new idea you don't even start from issues — you
-**validate it first**, then work in a tight, gated loop:
+## Install
 
-0. **Phase 0 — discovery & feasibility** (new / greenfield only): research whether it's
-   worth doing, who already does it, and where the gap is → an explicit
-   **go / cautious-go / no-go** recorded in `BLUEPRINT.md`. Skipped for small work on an
-   existing system.
-1. Turn a feature's requirements into labeled issues.
-2. See the backlog + priority; you steer.
-3. For each issue, the agent **proposes the approach, you approve, then it implements** —
-   one at a time.
-4. It verifies by **running every runnable check itself** (tests, lint, build) and showing
-   the output. A **manual step** is asked for only when something genuinely needs human
-   hands or eyes (a UI click, a look / sound judgment).
-5. A PR closes the issue; reviewed before merge.
-6. At each milestone close, you get asked: *"run a bug hunt?"*
-
-## What makes it tick
-
-- **3-axis labels** — area × priority × type.
-- **Issue forms** that force a real spec: Problem / Wanted / Fix / Files / Definition of Done.
-- **Milestones as gates** that double as a release dashboard (version, tag, deliverables).
-- **Bug-hunt loop** — keep finding bugs until a dry pass; each becomes a tracked issue.
-- **Four living docs** — `BLUEPRINT` (the plan + the go/no-go), `ARCHITECTURE` (how it's
-  built), `PROGRESS` (what's done), `STACK` (the stack + every external provider and where
-  each piece of data goes).
-- **Enforced rules** — a `main` ruleset + conventional-commit / PR-title linting.
-- **One-shot setup** — `scripts/bootstrap-repo.sh owner/repo` wires it all up.
-
-## Pairs with superpowers (optional)
-
-projectflow decides **what to do and when**. For the **how** of each step it hands off to
-the deeper, single-purpose [superpowers](https://github.com/obra/superpowers) skills when
-they're installed:
-
-| step | deep skill |
-|---|---|
-| discovery / planning | `brainstorming`, `writing-plans` |
-| implementing | `test-driven-development`, `using-git-worktrees` |
-| when something breaks | `systematic-debugging` |
-| before "done" | `verification-before-completion` |
-| before / during review | `requesting-code-review`, `receiving-code-review` |
-
-Each loop step in `SKILL.md` is marked with its matching `↳ deep skill`. If they aren't
-installed, projectflow falls back to its own inline guidance — nothing here depends on them.
-
-## Start
-
-    # the workflow skill
     git clone https://github.com/CaganIslam/projectflow ~/.claude/skills/projectflow
 
-    # (recommended) the deep skills it hands off to
+Optional but recommended, the deeper skills each step hands off to:
+
     /plugin install superpowers@claude-plugins-official
 
-    # set up a repo
+## When you have a new idea
+
+Say it in a sentence. The agent doesn't start coding and doesn't start writing
+issues. It announces a pipeline and works through it with you, stopping at every
+phase for your word.
+
+What you'll actually be asked, in order:
+
+1. **Questions about the problem.** In small batches, and it won't move on from a
+   batch it hasn't understood. The last batch is the important one: *what would make
+   this not worth doing?* You answer that before any research exists, so the bar
+   can't quietly move later.
+2. **Short or deep research?** Short is one pass by the agent. Deep fans out across
+   parallel lanes: market, competitors, what users actually say, prior art, business
+   model, risk. It asks rather than guessing, because deep costs real money.
+3. **Nothing.** It researches, then a fresh set of agents tries to *refute* what the
+   first set wrote, then panels attack the idea from different angles. You get a
+   **go, cautious-go, or no-go** with reasoning. A no-go here is a win: it cost days
+   instead of months.
+4. **What must never change.** A short charter: three to five things that stay true
+   whatever happens later. Everything downstream gets checked against it.
+5. **What gets built.** Every screen and every feature, with acceptance criteria.
+6. **How it gets built.** The cross-cutting technical decisions, and explicitly the
+   ones deliberately left open for later.
+7. **The plan.** A drafted backlog: issues, milestones, what blocks what. Nothing is
+   created on GitHub until you approve it.
+
+Then the pipeline is over and the loop below takes over.
+
+For a bugfix or a small change to something you already understand, none of this
+runs. The agent says it's skipping and why.
+
+## When you're working normally
+
+The agent shows you the open issues and the order it would tackle them. You steer.
+
+Then, one issue at a time:
+
+- It **explains the issue in plain language** and names the approach it would take.
+  Then it waits. It won't touch a file before you say go.
+- It implements, staying inside that issue. No tidying up code it happened to read.
+- It **verifies and shows you the output**. Tests, lint, build, whatever runs. It
+  never says "done" without the evidence in the same message.
+- If something genuinely needs your eyes (a UI click, does this look right), you get
+  numbered steps. If nothing does, it says so.
+- A PR closes the issue. `PROGRESS.md` records what happened, so the next session
+  doesn't start from zero.
+
+At each milestone close it offers a bug hunt, and keeps hunting until two rounds in a
+row turn up nothing new. Every bug it finds becomes a tracked issue rather than a
+quiet fix.
+
+## What you decide, and what it decides
+
+**You:** whether to proceed at each pipeline gate, which approach to take on an
+issue, priorities, and anything that needs taste or judgment.
+
+**It:** everything runnable, and every decision small enough to live inside one
+issue's own files.
+
+The dividing line is deliberate. Decisions get made at the last responsible moment,
+with the code in front of whoever is making them, instead of being guessed at
+weeks earlier.
+
+## Four files that keep the context
+
+`BLUEPRINT.md` the plan. `ARCHITECTURE.md` how it's built and the rules to follow.
+`PROGRESS.md` what's been done. `STACK.md` every external service and what data
+reaches it.
+
+They're committed, so the method travels with the repo rather than living in one
+machine's chat history.
+
+## Set up a repo
+
     scripts/bootstrap-repo.sh <owner>/<repo>
 
-Then invoke `/projectflow`, or just say "let's plan this feature" / "break this into
-issues" / "run a bug hunt".
+Labels, milestones, issue and PR templates, branch rules, and the four docs. Safe to
+re-run.
 
-See the [README](https://github.com/CaganIslam/projectflow) and `SKILL.md` for the full
-method.
+---
+
+[Repo](https://github.com/CaganIslam/projectflow) · MIT
